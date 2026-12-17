@@ -19,35 +19,53 @@ Actual **sapling recruitment** (i.e. recruitment of small trees, typically 1 cm 
 
 Tree recruitment density, diameter and height are determined by parameters $N_{tree,recr}$, $DBH_{tree, recr}$  and $H_{tree, recr}$, respectively; whereas cover and height of shrub recruitment is determined by parameters $Cover_{recr}$  and $H_{shrub, recr}$, respectively. Density/cover of recruits is reduced depending on the relative amount of seeds in the seed bank (i.e. maximum density or cover will occur if seed bank levels are 100%). If stochastic simulation of recruitment is requested, then density or cover values are considered mean values of a Poisson distribution. Note that density of tree recruits will decrease during the years after recruitment due to a **self-thinning** process, until $DBH$ reaches $DBH_{tree,ingrowth}$ where $N$ will be $N_{tree,ingrowth}$, as explained in \@ref(selfthinning).
 
-## Resprouting
+## Resprouting {#resproutingmodel}
 
-Currently, resprouting only occurs in the model if plant cohorts have been **cut**, **burned** or they died of **desiccation** (future model versions will include resprouting after fire impacts). In other words, resprouting does not occur for baseline mortality, self-thinning of recruits or due to starvation.
+Resprouting occurs in the model if plants have been **cut**, **burned** or have died of **desiccation**. In other words, resprouting does not occur after baseline mortality, self-thinning or starvation. Resprouting is evaluated at the end of each simulated year, after applying mortality and management, and results in new plant cohorts.
 
 **Resprouting survivorship**
 
-The model first determines **resprouting survivorship**, which depends on the disturbance type and, in the case of fire, on species identity. Unfortunately, we lack information on the mortality caused in resprouting by cutting or drought for the vast majority of species except for holm oak (*Quercus ilex*). Thus, we suggest applying tentatively to all species the mortality values obtained in different studies for this species: 2.5% after browsing [@espelta_response_2006], 4% after cutting [@retana_regeneration_1992], 5% after drought [@lloret_canopy_2004]. Larger differences among species have been reported for fire [@espelta_post-fire_2012]. This pattern may be linked to inter-specific differences in the size of the bud bank, the degree of bud protection or the amount of stored resources in belowground organs (burl, taproot). Accordingly, default values for survivorship are $Resp_{clip} = 0.96$ (for cutting) and $Resp_{dist} = 0.95$ (for dessication), whereas no default value is given for $Resp_{fire}$. Naturally, the number of surviving trees (stumps) is given by the number of trees affected by the disturbance multiplied by the survivorship rate:
+The model first determines **resprouting survivorship**, i.e. the probability that an individual resprouts, which depends on the disturbance type and on species identity. Unfortunately, we lack information on the mortality caused by cutting or drought for the vast majority of species except for holm oak (*Quercus ilex*). Thus, we suggest applying tentatively to all resprouting species the mortality values obtained in different studies for this species: 2.5% after browsing [@espelta_response_2006], 4% after cutting [@retana_regeneration_1992], 5% after drought [@lloret_canopy_2004]. Larger differences among species have been reported for fire [@espelta_post-fire_2012]. This pattern may be linked to inter-specific differences in the size of the bud bank, the degree of bud protection or the amount of stored resources in belowground organs (burl, taproot). Accordingly, species parameter tables normally have $Resp_{clip} = 0.96$ (for cutting) and $Resp_{dist} = 0.95$ (for desiccation), whereas values of $Resp_{fire}$ differ more among species. Species with missing values are assumed not to resprout. The density of surviving stumps ($N_{stump}$) is the density of trees affected by each disturbance multiplied by the corresponding survivorship, added over disturbances:
 \begin{equation}
-N_{surv} = N_{mort, dist} \cdot Resp_{dist}
-\end{equation}
-for a generic disturbance, but the same equation would apply for cutting, dessication or fire.
-
-
-**Resprouting vigor**
-
-For those individuals that survive the disturbance event and are able to resprout, the number of resprouts present in a given moment is a matter of the stump area and age. According to different literature sources, the number of resprouts initially produced is approximately 1.82 per 1 cm2 of stump area, but owing to the intra- and inter-individual competition (self-thinning), the number of resprouts will decrease with time following an exponential equation (Retana et al. 1999. Espelta et al. 1999, 2013):
-
-\begin{equation}
-N_{resp} = N_{surv} \cdot \pi \cdot (DBH/2)^2 \cdot 1.82 \cdot 10^{-0.053\cdot x}
+N_{stump} = N_{cut} \cdot Resp_{clip} + N_{dessication} \cdot Resp_{dist} + N_{burnt} \cdot Resp_{fire}
 \end{equation}
 
-where $DBH$ is diameter at breast height of the *parent* tree cohort, in cm, $x = 5$ is time in years, $N_{resp}$ is the number of resprouts, $N_{surv}$ is the number of parent trees that survived. 
+**Resprouting tree cohorts**
 
+The trees of a given cohort that resprout in the same year form a new **resprouting tree cohort**, where an individual is a *stump* bearing several stems, and not a stem. Hence, the density of the cohort is $N = N_{stump}$, and two additional variables are needed to describe its structure: the diameter of the stump ($DBH_{stump}$, in cm) and the number of resprouts per stump ($N_{resp}$). The density of stems is $N \cdot N_{resp}$, and this is the density used to calculate basal area and other stand-level variables that depend on the number of stems.
 
-**Initial characteristics and self-thinning**
+The stump diameter is the $DBH$ of the *parent* trees or, if these were already resprouts, the diameter of their stump. All resprouts have the same initial diameter, $DBH_{tree, recr}$, and an initial height of $160 \cdot DBH_{tree, recr}$ (i.e. 160 cm for 1 cm of diameter), regardless of the species. Resprouting cohorts inherit the vertical distribution of fine roots of their *parent* cohort and start without expanded leaves.
 
-Tree resprouts have all a starting diameter $DBH_{tree, recr}$ and a height $H_{tree, recr}$, but the root system is the same of the *parent* tree cohort. Analogously to recruitment from seeds, the initial density of tree resprout will decrease during the years after the initial resprouting due to a **self-thinning** process, until $DBH$ reaches $DBH_{tree,ingrowth}$ where $N$ will be $N_{tree,ingrowth}$, as explained in \@ref(selfthinning). 
+**Initial number of resprouts and resprouting vigor**
+
+The number of resprouts initially produced increases with the size of the stump [@retana_regeneration_1992; @garciajimenez_contrasting_2017]. In the model it is proportional to stump perimeter, with 1.82 resprouts per cm, up to a maximum number ($N_{resp,max}$; control parameter `maxResproutsPerStump`). In addition, stumps produce fewer resprouts when they are shaded by the remaining plants:
+\begin{equation}
+N_{resp} = \max\left(1, \min(N_{resp,max}, \pi \cdot DBH_{stump} \cdot 1.82) \cdot f_{vigor} \right)
+\end{equation}
+where $f_{vigor}$ is the **resprouting vigor** (between 0 and 1), which depends on the proportion of photosynthetically active radiation reaching the ground ($L^{PAR}_{ground}$; see \@ref(basiclightextinction)):
+\begin{equation}
+f_{vigor} = \sqrt{L^{PAR}_{ground}}
+\end{equation}
+$L^{PAR}_{ground}$ is calculated for the plants remaining after mortality and management, assuming that their leaves are fully expanded. Thus, $f_{vigor} = 1$ for stumps in open conditions (e.g. after a clear-cut), and it decreases with the leaf area of the remaining stand. For example, if 25% of radiation reaches the ground then $f_{vigor} = 0.5$. Resprouting vigor is determined when the cohort is created and does not change afterwards, even if light conditions do.
+
+**Growth of resprouts**
+
+Stumps have an established root system and carbon reserves, which allow faster growth than that of trees of the same diameter recruited from seeds. This is represented in the growth model as follows (details are given in the sections indicated):
+
+  + *Reserves*: The stump section contributes to the storage volume for sugars and starch (\@ref(sapwoodcarbonpools)). As in the initialization of any other cohort, starch is initially at 70% of storage capacity.
+  + *Leaf area target*: The stump can support the foliage of a tree having the diameter of the stump, multiplied by $f_{vigor}$ (\@ref(structuralupdate)).
+  + *Leaf growth*: Stump section replaces sapwood area when determining the maximum rate of leaf area growth (\@ref(leafgrowth)).
+  + *Sapwood growth*: Stump diameter, multiplied by $f_{vigor}$, replaces $DBH$ when determining the maximum rate of sapwood area growth (\@ref(sapwoodgrowth)). Sapwood area growth is divided among the resprouts of the stump.
+
+**Self-thinning of resprouts**
+
+Owing to competition among the resprouts of the same stump, $N_{resp}$ decreases during the years after resprouting as resprouts increase in diameter. This self-thinning process differs from that of trees recruited from seeds, because it reduces the number of stems per stump instead of the density of individuals. Its formulation is given in \@ref(resproutselfthinning).
+
+When the diameter of resprouts reaches $DBH_{stump}$, the cohort becomes a regular tree cohort at the end of the year, with a density equal to its stem density ($N \cdot N_{resp}$).
+
+If cohorts are dynamically merged (control parameter `dynamicallyMergeCohorts`), resprouting cohorts are only merged with other resprouting cohorts. The total stump basal area and stem density are preserved, and resprouting vigor is averaged.
 
 **Resprouting in shrubs**
 
-In the case of shrub species, the same operations are done, but on cover values instead of density values. Shrub height of resprouts is assumed to be $H_{shrub, recr}$. 
+In the case of shrub species, resprouting survivorship is applied to cover values instead of density values, and the resulting cover cannot exceed the recruitment cover $Cover_{shrub,recr}$. Shrub height of resprouts is assumed to be $H_{shrub, recr}$. The number of resprouts and resprouting vigor are not considered for shrubs. 
 

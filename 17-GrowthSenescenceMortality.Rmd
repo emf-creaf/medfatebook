@@ -84,7 +84,7 @@ For indetermined leaf growth, both temperature and turgor limitations are consid
 \begin{equation}
 \Delta LA_{sink} = SA \cdot (PCAB/100) \cdot RGR_{leaf, max} \cdot \frac{r_{cell}(T_{day}, \Psi_{symp,leaf})}{r_{cell,max}}
 \end{equation}
-where cell relative expansion rate is divided by the maximum relative cell expansion rate $r_{cell,max}$, so that $RGR_{leaf, max}$ is attained when sink conditions are optimal. The final expression of $\Delta LA_{sink}$ reduces to a product of the maximum leaf area growth times two factors (for turgor and temperature) bounded between 0 and 1.
+where cell relative expansion rate is divided by the maximum relative cell expansion rate $r_{cell,max}$, so that $RGR_{leaf, max}$ is attained when sink conditions are optimal. The final expression of $\Delta LA_{sink}$ reduces to a product of the maximum leaf area growth times two factors (for turgor and temperature) bounded between 0 and 1. In the case of resprouting trees (see \@ref(resproutingmodel)), $SA$ is replaced in this equation by the section area of the stump, $\pi \cdot (DBH_{stump}/2)^2$, because leaf growth is supported by the stump and not only by the sapwood of small resprouts.
 
 **Update of crown active buds**
 
@@ -128,7 +128,7 @@ for trees, and as:
 \begin{equation}
 \Delta SA_{sink} = SA \cdot (PCAC/100) \cdot RGR_{sapwood, max} \cdot \frac{r_{cell}(T_{day}, \Psi_{symp, stem})}{r_{cell,max}}
 \end{equation}
-for shrubs. Sapwood growth in trees is proportional to the cambium length (in $cm$), whereas in trees it is proportional to the current sapwood area (in $cm^2$). Hence, two different maximum relative growth rates are defined for trees ($RGR_{cambium, max}$) and shrubs ($RGR_{sapwood, max}$). In the above equations, $PCAC$ is the percentage of active cambium cells, which is assumed to be controlled by the amount of foliage via the synthesis of growth hormones that then are transported through phloem. In practice, $PCAC$ is estimated as:
+for shrubs. Sapwood growth in trees is proportional to the cambium length (in $cm$), whereas in trees it is proportional to the current sapwood area (in $cm^2$). Hence, two different maximum relative growth rates are defined for trees ($RGR_{cambium, max}$) and shrubs ($RGR_{sapwood, max}$). In the case of resprouting trees, $DBH$ is replaced by $\max(DBH, f_{vigor} \cdot DBH_{stump})$, where $f_{vigor}$ is the resprouting vigor and $DBH_{stump}$ is the stump diameter (see \@ref(resproutingmodel)). In the above equations, $PCAC$ is the percentage of active cambium cells, which is assumed to be controlled by the amount of foliage via the synthesis of growth hormones that then are transported through phloem. In practice, $PCAC$ is estimated as:
 \begin{equation}
 PCAC = 100 \cdot \frac{LAI_{act}}{LAI_{NC}}
 \end{equation}
@@ -273,7 +273,7 @@ In the case of tree cohorts, the new sapwood area ($\Delta SA$, in $cm^2$) is tr
 \begin{equation}
 \Delta DBH = 2 \cdot \sqrt{(DBH/2)^2+({\Delta SA}/\pi)} - DBH
 \end{equation}
-Furthermore, the model assumes that increments in height are linearly related to increments in diameter through a function $f_{HD}$ (Lindner et al. 1997):
+In the case of resprouting trees (see \@ref(resproutingmodel)), $\Delta SA$ is the increase for the whole stump and is replaced by $\Delta SA/N_{resp}$, where $N_{resp}$ is the number of resprouts per stump, so that growth is equally divided among resprouts. Furthermore, the model assumes that increments in height are linearly related to increments in diameter through a function $f_{HD}$ (Lindner et al. 1997):
 
 \begin{equation}
 \Delta H = f_{HD} \cdot \Delta DBH
@@ -284,13 +284,17 @@ f_{HD} = \left[f_{HD,\min} \cdot L^{PAR} + f_{HD,\max} \cdot (1-L^{PAR}) \right]
 \end{equation}
 where $f_{HD,\min}$ would be the height-diameter ratio for a tree of 137 cm height growing in full light and $f_{HD,\max}$ would be the same ratio for a tree of the same height growing in the shadow, and $L^{PAR}$ is the proportion of photosynthetically active radiation available at mid-crown height (\@ref(basiclightextinction)). This formulation seems slightly easier to calibrate than that presented in @Rasche2012. $H_{\max}$ could be dependent on environmental conditions, but we skip this here, because environmental conditions already affect growth rate and carbon balance.
 
-After updating tree diameter ($DBH$) and tree height ($H$), the model updates tree crown ratio ($CR$) by applying allometric relationships that take into account tree size and competition (see details in \@ref(crownbaseheight)).
+After updating tree diameter ($DBH$) and tree height ($H$), the model updates tree crown ratio ($CR$) by applying allometric relationships that take into account tree size and competition (see details in \@ref(crownbaseheight)). In this and the following allometries, competition variables of resprouting trees are calculated using stem density ($N \cdot N_{resp}$).
 
 **Tree leaf area target**
 
 Foliar biomass without tree competition is first estimated using the following allometry (see chapter \@ref(allometricmodels)):
 \begin{equation}
 FB_{tree,NC} = a_{fbt} \cdot DBH^{b_{fbt}} \cdot e^{-0.0001\cdot N}
+\end{equation}
+For resprouting trees, $FB_{tree,NC}$ is the foliar biomass per stump. It is the maximum between the foliage of the $N_{resp}$ resprouts and the foliage that the stump can support, the latter being that of a tree with diameter $DBH_{stump}$ multiplied by resprouting vigor ($f_{vigor}$; see \@ref(resproutingmodel)):
+\begin{equation}
+FB_{tree,NC} = \max\left(N_{resp} \cdot a_{fbt} \cdot DBH^{b_{fbt}} \cdot e^{-0.0001\cdot N \cdot N_{resp}},\, f_{vigor} \cdot a_{fbt} \cdot DBH_{stump}^{b_{fbt}} \cdot e^{-0.0001\cdot N}\right)
 \end{equation}
 In turn, $FB_{tree,NC}$ is used to estimate leaf area index without competition effects $LAI_{NC}$:
 \begin{equation}
@@ -399,7 +403,19 @@ Once we know the parameters of the self-thinning curve, we can determine the max
 N_{dead,i} = N_i - \min(N_i,  a_{st} \cdot DBH_{i}^{b_{st}})
 \end{equation}
 
-Note that the self-thinning process does not distinguish between tree resprouts or trees recruited from seeds.
+This process does not apply to resprouting tree cohorts, whose self-thinning is described in the next section.
+
+### Self-thinning of resprouts {#resproutselfthinning}
+
+In resprouting tree cohorts (see \@ref(resproutingmodel)), self-thinning reduces the number of resprouts per stump ($N_{resp}$), whereas the density of stumps ($N$) is not affected. The number of resprouts that a stump of diameter $DBH_{stump}$ can bear ($N_{resp, target}$) decreases as the diameter of resprouts ($DBH$) increases:
+\begin{equation}
+N_{resp, target} = \max\left(1, f_{vigor} \cdot \frac{DBH_{stump}}{DBH}\right)
+\end{equation}
+where $f_{vigor}$ is the resprouting vigor. Hence, at least one stem per stump remains. If $N_{resp} > N_{resp,target}$, the number of resprouts decreases towards the target, but at most by 1% per day, to avoid a massive loss of stems:
+\begin{equation}
+\Delta N_{resp} = - \min(N_{resp} - N_{resp,target}, 0.01 \cdot N_{resp})
+\end{equation}
+Sapwood area and fine root biomass of the individual decrease in the same proportion as $N_{resp}$. The leaf area of lost stems becomes dead leaf area, their aboveground wood is added to $D_{smallbranches}$ and $D_{largewood}$ and their fine roots are added to litter. Sugars and starch stored in lost stems are also lost, but the reserves stored in the stump section are kept (\@ref(sapwoodcarbonpools)).
 
 
 ### Basal mortality rates {#basalmortality}

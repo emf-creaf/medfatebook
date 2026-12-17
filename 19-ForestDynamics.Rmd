@@ -24,9 +24,9 @@ Resprouting is a common feature of Mediterranean species. Most, if not all, Medi
 
 In medfate, resprouting is assumed happen from buds at the stump/stool level after a given disturbance has led to aboveground plant die-back. Resprouting can occur as a response to different disturbances. For example, resprouting occurs after clipping (e.g. if management is applied), after a fire, or after cavitation has led to dessication of above-ground plant organs. 
 
-Regarding disturbance type, differences in survivorship through resprouting mostly depends on the intensity of the disturbance experienced, with an increasing occurrence of mortality after disturbances in the following order: *browsing*, *cutting*, *drought* and *fire* [@espelta_resprouting_1999]. Fire is the disturbance that causes greatest mortality, probably because it may physically destroy part of the bud bank due to lethal temperatures or directly charring it [@Pausas2016]. Moreover, resprouting vigor also depends on the size of the plant [@moreira_resprout_2012]. According to different literature sources, the number of resprouts initially produced is approximately 2 per 1 cm2 of stump area [@retana_regeneration_1992; @garciajimenez_contrasting_2017]. Hence, in medfate the final density of resprouts depends on the disturbance that caused resprouting (via survivorship) and on the diameter of the *parent* plant, but in all cases the resprouts inherit the root system of their parent. 
+Regarding disturbance type, differences in survivorship through resprouting mostly depends on the intensity of the disturbance experienced, with an increasing occurrence of mortality after disturbances in the following order: *browsing*, *cutting*, *drought* and *fire* [@espelta_resprouting_1999]. Fire is the disturbance that causes greatest mortality, probably because it may physically destroy part of the bud bank due to lethal temperatures or directly charring it [@Pausas2016]. Moreover, resprouting vigor also depends on the size of the plant [@moreira_resprout_2012], and the number of resprouts initially produced increases with stump size [@retana_regeneration_1992; @garciajimenez_contrasting_2017]. Hence, in medfate the density of resprouting stumps depends on the disturbance that caused resprouting (via survivorship), whereas the number of resprouts per stump depends on the diameter of the *parent* plant and on the light reaching the ground under the remaining plants. Shading also limits the subsequent growth of resprouts. In all cases resprouts inherit the rooting depth of their parent and benefit from the carbon reserves of the stump.
 
-Like saplings originated from seeds, resprouts are subject to self-thinning processes before attaining the diameter of ingrowth (see \@ref(selfthinning)).
+Each resprouting tree cohort is described by the density and diameter of stumps, the number of resprouts per stump and the diameter of resprouts. The number of resprouts per stump progressively decreases due to self-thinning as resprouts grow, until they reach the diameter of the stump (see \@ref(resproutselfthinning)). The implementation of resprouting is detailed in \@ref(resproutingmodel).
 
 ### Forest management
 
@@ -52,10 +52,10 @@ The main state variables of the forest dynamic model are those conforming the st
 The `fordyn()` model divides the period to be simulated in years, which is the top-level time step of simulations. Given an input `forest` object, the function first initializes the input for function `growth()`. For each year to be simulated the model the performs the following steps:
 
  1. Calls function `growth()` to simulate daily water/carbon balance, growth and mortality processes (sub-daily processes may also be involved in `transpirationMode = "Sperry"` or `transpirationMode = "Sureau"`). See section \@ref(growthscheduling) for details of growth scheduling.
- 2. If a management function is supplied, calls this function and apply the resulting reductions in tree density and shrub cover.
+ 2. If a management function is supplied, calls this function and applies the resulting reductions in tree density and shrub cover, as well as the corresponding reductions in leaf area.
  3. If required, simulates seed production, seed bank mortality, seed rain, recruitment from seeds and/or resprouting (see chapter \@ref(regeneration)). In a spatial context, seed rain will include seeds dispersed from other forest stands \@ref(seeddispersal). 
- 4. Removes tree (or shrub) cohorts whose remaining density (resp. cover) is lower than a specified threshold.
- 5. Merges surviving cohorts with recruitment in the `forest` object and prepares the input of function `growth()` for the next annual time step.
+ 4. Removes tree (or shrub) cohorts whose remaining density (resp. cover) is lower than a specified threshold, and transforms resprouting tree cohorts whose diameter has reached that of the stump into regular tree cohorts.
+ 5. Merges surviving cohorts with recruitment and resprouting in the `forest` object and prepares the input of function `growth()` for the next annual time step.
  6. Store current status of the `forest` object and update output tables/summaries.
 
 ## Inputs and outputs
@@ -98,20 +98,21 @@ All of them concern the simulation of recruitment and are specified in the speci
 | $N_{tree, ingrowth}$  | $ind \cdot ha^{-1}$  | `IngrowthTreeDensity` | Density of trees reaching ingrowth DBH. |
 | $DBH_{tree,recr}$  | $cm$  | `RecrTreeDBH` | DBH for tree recruits from seeds or resprouting (e.g. 1 cm). |
 | $DBH_{tree,ingrowth}$  | $cm$  | `IngrowthTreeDBH` | Ingrowth DBH for trees (e.g. 7.5 cm). |
-| $H_{tree, recr}$  | $cm$  | `RecrTreeHeight` | Height for tree recruits from seeds or resprouting |
+| $H_{tree, recr}$  | $cm$  | `RecrTreeHeight` | Height for tree recruits from seeds |
 | $Cover_{shrub, recr}$  | %  | `RecrShrubCover` | Recruitment cover for shrubs |
 | $H_{shrub, recr}$  | $cm$  | `RecrShrubHeight` | Recruitment height for shrubs |
-| $Resp_{fire}$  |   | `RespFire` | Number of resprouts per stem after fire disturbance |
-| $Resp_{dist}$  |   | `RespDist` | Number of resprouts per stem after undefined disturbance (typically desiccation) |
-| $Resp_{clip}$  |   | `RespClip` | Number of resprouts per stem after clipping |
+| $Resp_{fire}$  |   | `RespFire` | Probability of resprouting after fire disturbance |
+| $Resp_{dist}$  |   | `RespDist` | Probability of resprouting after undefined disturbance (typically desiccation) |
+| $Resp_{clip}$  |   | `RespClip` | Probability of resprouting after clipping |
 
 ### Control parameters {#forestdynamicscontrol}
 
 Control parameters modulate the overall behavior of `fordyn` simulations, which extend the parameters used for growth simulations (see section \@ref(forestgrowthcontrol)). First, there are parameters that regulate the application of seed production, seed bank dynamics, recruitment from seeds, resprouting and the removal of cohorts with few individuals:
 
-+ `applySeedBankDynamics [= TRUE]`: Boolean flag to indicate that seed bank dynamics (seed production, seed bank mortality and seed rain) need to be simulated.
-+ `applyRecruitment [= TRUE]`: Boolean flag to indicate that recruitment from seeds is allowed.
-+ `applyResprouting [= TRUE]`: Boolean flag to indicate that resprouting is allowed.
++ `allowSeedBankDynamics [= TRUE]`: Boolean flag to indicate that seed bank dynamics (seed production, seed bank mortality and seed rain) need to be simulated.
++ `allowRecruitment [= TRUE]`: Boolean flag to indicate that recruitment from seeds is allowed.
++ `allowResprouting [= TRUE]`: Boolean flag to indicate that resprouting is allowed.
++ `maxResproutsPerStump [= 100]`: Maximum number of resprouts per stump in resprouting trees ($N_{resp,max}$).
 + `recruitmentMode [= "annual/stochastic"]`: String describing how recruitment from seeds is applied. Current accepted values are "annual/deterministic", "annual/stochastic", "daily/deterministic" or "daily/stochastic".
 + `removeEmptyCohorts [= FALSE]`: Boolean flag to indicate the removal of cohorts whose density is too low.
 + `minimumTreeCohortDensity [= 1]`: Threshold of tree density resulting in cohort removal.

@@ -63,7 +63,7 @@ B_{living, twig} = B_{twig} \cdot (1 - PLC_{stem}) \cdot (1 - f_{conduits})
 \end{equation}
 
 
-### Sapwood structural, metabolic and storage biomass
+### Sapwood structural, metabolic and storage biomass {#sapwoodcarbonpools}
 
 Sapwood volume ($V_{sapwood}$; in $L \cdot ind^{-1}$) is defined as the product of sapwood area and the sum of aboveground height and belowground coarse root length:
 \begin{equation}
@@ -81,6 +81,16 @@ where $PLC_{stem}$ is the current proportion of stem conductance lost and $f_{co
 \begin{equation}
 V_{storage, sapwood} = V_{sapwood} \cdot (1 - (\rho_{wood}/1.54)) \cdot (1 - f_{conduits})
 \end{equation}
+In the case of resprouting trees (see \@ref(resproutingmodel)), where an individual is a stump with $N_{resp}$ stems of diameter $DBH$, the aboveground sapwood area cannot be larger than the sum of stem sections:
+\begin{equation}
+SA_{above} = \min(SA, N_{resp} \cdot \pi \cdot (DBH/2)^2)
+\end{equation}
+and $SA_{above}$ replaces $SA$ in the aboveground part of $V_{sapwood}$. In addition, reserves can be stored in the whole section of the stump, so that $V_{storage, sapwood}$ is calculated replacing $V_{sapwood}$ by:
+\begin{equation}
+V_{reserves} = 1000 \cdot \left(SA_{above} \cdot H + \max(SA, \pi \cdot (DBH_{stump}/2)^2) \cdot \sum_{s}{FRP_s \cdot L_s}\right)
+\end{equation}
+where $DBH_{stump}$ is the diameter of the stump. Note that this does not affect sapwood structural or living biomass and, therefore, maintenance respiration.
+
 Analogously to leaf carbon, $V_{storage, sapwood}$ is used to estimate the biomass of metabolic (sugars) or storage (starch) from the concentration of these substances in sapwood ($SS_{sapwood}$ and $ST_{sapwood}$, which are expressed in $mol\,gluc \cdot L^{-1}$), and conversely. For example:
 \begin{equation}
 B_{sugar,sapwood} = SS_{sapwood} \cdot V_{storage, sapwood} \cdot m_{gluc}
@@ -96,7 +106,7 @@ Total wood volume ($V_{wood}$; in $L \cdot ind^{-1}$) is defined, analogously as
 \begin{equation}
 V_{wood} = 1000 \cdot SSA\cdot (H + \sum_{s}{FRP_s \cdot L_s})
 \end{equation}
-where $SSA$ is stem section area (in $cm^2$; derived from $DBH$), $H$ is plant height, $FRP_{s}$ is the proportion of fine roots in soil layer $s$ and $L_{s}$ is the coarse root length in layer $s$ (all lengths expressed here in $m$). Once total wood volume and sapwood volume are known, we can determine heartwood volume as their difference:
+where $SSA$ is stem section area (in $cm^2$; derived from $DBH$), $H$ is plant height, $FRP_{s}$ is the proportion of fine roots in soil layer $s$ and $L_{s}$ is the coarse root length in layer $s$ (all lengths expressed here in $m$). For resprouting trees, $SSA$ is the sum of the sections of the $N_{resp}$ stems in the aboveground part and the section of the stump ($DBH_{stump}$) in the belowground part. Once total wood volume and sapwood volume are known, we can determine heartwood volume as their difference:
 \begin{equation}
 V_{heartwood} = V_{wood} - V_{sapwood}
 \end{equation}
